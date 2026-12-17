@@ -1,0 +1,43 @@
+name: frontend-seguro
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pruebas del escáner y de cabeceras
+        run: python -m unittest discover -s tests -v
+      - name: La plantilla base pasa su propio escáner
+        run: python plugins/frontend-seguro/skills/frontend-seguro/scripts/scan_frontend.py plugins/frontend-seguro/skills/frontend-seguro/assets --fail-on Baja
+      - name: Validar estructura de la skill (Agent Skills spec)
+        run: |
+          python - <<'EOF'
+          import re, sys
+          s = open('plugins/frontend-seguro/skills/frontend-seguro/SKILL.md', encoding='utf-8').read()
+          fm = re.match(r'^---\n(.*?)\n---\n', s, re.S)
+          assert fm, 'Falta frontmatter'
+          assert re.search(r'^name: frontend-seguro$', fm.group(1), re.M), 'name inválido'
+          assert 'description:' in fm.group(1), 'Falta description'
+          assert len(s.splitlines()) < 500, 'SKILL.md demasiado largo'
+          print('OK')
+          EOF
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Suite Node sobre la plantilla y el fixture seguro
+        run: |
+          FRONTEND_DIR=plugins/frontend-seguro/skills/frontend-seguro/assets node --test plugins/frontend-seguro/skills/frontend-seguro/assets/seguridad.test.mjs
+          FRONTEND_DIR=tests/fixtures/seguro node --test plugins/frontend-seguro/skills/frontend-seguro/assets/seguridad.test.mjs

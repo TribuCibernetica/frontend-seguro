@@ -1,0 +1,25 @@
+const params = new URLSearchParams(location.search);
+const nombre = params.get('nombre');
+document.getElementById('saludo').innerHTML = 'Hola ' + nombre;
+el.insertAdjacentHTML('beforeend', comentario.texto);
+document.write(params.get('x'));
+eval(params.get('calc'));
+const f = new Function('a', params.get('cuerpo'));
+setTimeout("actualizar()", 1000);
+localStorage.setItem('access_token', respuesta.token);
+const STRIPE = 'sk_live_EJEMPLOfalso5678';
+const apiKey = "a8f5f167f44f4964e6c998dee827110c";
+const redirect = params.get('next');
+window.location.href = redirect;
+window.addEventListener('message', (e) => {
+  ejecutar(e.data.accion);
+});
+parent.postMessage(datos, '*');
+console.log('login', usuario, password);
+const resetToken = Math.random().toString(36);
+fetch('http://api.tienda.com/v1/ventas');
+obj['__proto__'] = payload;
+const tk = localStorage.getItem('token');
+const API = 'http://api.mitienda.mx/v1';
+fetch(`${API}/clientes/${params.get('id')}`);
+$('#resultado').html('<b>Gracias ' + n + '!</b>');

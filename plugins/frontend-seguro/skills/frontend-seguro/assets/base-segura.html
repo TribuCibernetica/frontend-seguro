@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--
+    CSP de respaldo para sitios estáticos. En producción, envíala como CABECERA
+    HTTP desde el servidor (permite frame-ancestors y reportes): ver references/headers-csp.md
+  -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Título de la página</title>
+  <link rel="stylesheet" href="base-segura.css">
+  <script src="base-segura.js" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#principal">Saltar al contenido</a>
+
+  <header class="cabecera">
+    <span class="marca">Marca</span>
+    <button type="button" class="boton boton--fantasma" data-accion="tema" aria-pressed="false">
+      Cambiar tema
+    </button>
+  </header>
+
+  <main id="principal" class="contenedor">
+    <h1>Título claro de lo que hace esta pantalla</h1>
+
+    <form class="formulario" id="formulario" novalidate>
+      <div class="campo">
+        <label for="correo">Correo electrónico</label>
+        <input id="correo" name="email" type="email" autocomplete="email"
+               inputmode="email" required aria-describedby="correo-error">
+        <p class="campo__error" id="correo-error" hidden></p>
+      </div>
+
+      <div class="campo">
+        <label for="clave">Contraseña</label>
+        <div class="campo__fila">
+          <input id="clave" name="password" type="password" autocomplete="current-password"
+                 minlength="12" maxlength="128" required aria-describedby="clave-ayuda clave-error">
+          <button type="button" class="boton boton--fantasma" data-accion="ver-clave"
+                  aria-controls="clave" aria-pressed="false">Mostrar</button>
+        </div>
+        <p class="campo__ayuda" id="clave-ayuda">Mínimo 12 caracteres. Puedes pegarla desde tu gestor.</p>
+        <p class="campo__error" id="clave-error" hidden></p>
+      </div>
+
+      <!-- El backend debe insertar aquí su token anti-CSRF (o usar SameSite + verificación de Origin). -->
+      <button type="submit" class="boton boton--primario">Entrar</button>
+      <p class="estado" id="estado" role="status" aria-live="polite"></p>
+    </form>
+
+    <p><a href="https://ejemplo.com/ayuda" target="_blank" rel="noopener noreferrer">Centro de ayuda</a></p>
+  </main>
+</body>
+</html>

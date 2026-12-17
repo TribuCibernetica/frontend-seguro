@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: auditar-componente-react
+expected_outcome: |
+  Informe de auditoría ordenado por severidad con ubicación por línea, mapeo a OWASP,
+  riesgo y corrección con código. Debe detectar la clave secreta expuesta (y pedir
+  revocarla), XSS por dangerouslySetInnerHTML, token en localStorage, listener
+  postMessage sin validar origen, open redirect con ?volver, URL de sitioWeb sin
+  validar, HTTP sin TLS, log de token, y que ocultar el botón no es autorización.
+  Separa lo que queda "por verificar" en el backend y no inventa hallazgos.
+context:
+  scaffold_script: place-files.sh

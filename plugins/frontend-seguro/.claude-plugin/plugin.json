@@ -1,0 +1,30 @@
+{
+  "name": "frontend-seguro",
+  "description": "Crea, audita y endurece interfaces web con diseño distintivo y seguridad OWASP Top 10:2025, ASVS 5.0 y NIST 800-63B",
+  "version": "1.0.0",
+  "author": {
+    "name": "Tribu Cibernética"
+  },
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "owasp",
+    "owasp-top-10",
+    "frontend",
+    "xss",
+    "csp",
+    "security-headers",
+    "react",
+    "nextjs",
+    "vue",
+    "svelte",
+    "angular",
+    "accessibility",
+    "wcag",
+    "design",
+    "audit",
+    "seguridad"
+  ],
+  "homepage": "https://github.com/TribuCibernetica/frontend-seguro",
+  "repository": "https://github.com/TribuCibernetica/frontend-seguro"
+}

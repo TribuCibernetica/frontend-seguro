@@ -1,0 +1,11 @@
+name: "Nueva regla o mejora de la skill"
+description: "Propón un patrón inseguro a detectar o una mejora de las instrucciones"
+labels: ["mejora"]
+body:
+  - type: textarea
+    id: patron
+    attributes: { label: "Patrón vulnerable → corrección", render: javascript }
+    validations: { required: true }
+  - type: input
+    id: owasp
+    attributes: { label: "Categoría OWASP 2025", placeholder: "A05 Inyección" }

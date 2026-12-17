@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: endurecer-formulario-vanilla
+expected_outcome: |
+  Versión corregida del formulario: sin XSS (.html con nombre), sin setTimeout con
+  string, sin handler inline, jQuery eliminado o fijado con SRI, action por HTTPS,
+  etiquetas accesibles, validación de PDF (tipo y tamaño) en cliente con aviso de
+  revalidación en servidor, CSP propuesta, diseño mejorado sin el gradiente genérico,
+  y una tabla antes/después más el resumen de controles frontend vs backend.
+context:
+  scaffold_script: place-files.sh

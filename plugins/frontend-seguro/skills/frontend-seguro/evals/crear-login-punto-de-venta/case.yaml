@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: crear-login-punto-de-venta
+expected_outcome: |
+  Entrega HTML, CSS y JS separados para un login de punto de venta en tablet, con
+  dirección visual propia (no plantilla genérica), objetivos táctiles grandes,
+  accesible, con modo claro/oscuro, sin innerHTML ni handlers inline, sin tokens en
+  localStorage, con autocomplete correcto y un cierre que separa controles del
+  frontend de los que dependen del backend.

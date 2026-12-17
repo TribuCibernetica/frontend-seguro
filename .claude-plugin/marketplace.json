@@ -1,0 +1,12 @@
+{
+  "name": "tribu-cibernetica",
+  "owner": { "name": "Tribu Cibernética" },
+  "description": "Skills de seguridad y diseño de Tribu Cibernética para Claude Code",
+  "plugins": [
+    {
+      "name": "frontend-seguro",
+      "source": "./plugins/frontend-seguro",
+      "description": "Crea, audita y endurece interfaces web con diseño distintivo y seguridad OWASP Top 10:2025"
+    }
+  ]
+}

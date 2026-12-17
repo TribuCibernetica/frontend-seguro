@@ -1,0 +1,1 @@
+{ "name": "demo", "dependencies": { "dompurify": "3.2.4", "react": "^19.0.0" } }

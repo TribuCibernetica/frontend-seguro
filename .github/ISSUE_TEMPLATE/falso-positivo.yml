@@ -1,0 +1,15 @@
+name: "Falso positivo / negativo del escáner"
+description: "El escáner marcó algo seguro, o no detectó algo inseguro"
+labels: ["escáner"]
+body:
+  - type: dropdown
+    id: tipo
+    attributes: { label: Tipo, options: ["Falso positivo", "Falso negativo"] }
+    validations: { required: true }
+  - type: input
+    id: regla
+    attributes: { label: "ID de regla (si aplica)", placeholder: "FS-XSS-001" }
+  - type: textarea
+    id: codigo
+    attributes: { label: "Fragmento mínimo de código", render: javascript, description: "Sin secretos reales ni datos de clientes." }
+    validations: { required: true }

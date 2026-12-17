@@ -1,0 +1,1 @@
+{ "name": "demo", "dependencies": { "dompurify": "*", "react": "latest" } }

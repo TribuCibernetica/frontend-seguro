@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'">
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" integrity="sha384-AAAA" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a href="https://externo.com" target="_blank" rel="noopener noreferrer">Externo</a>
+  <form action="/login" method="post">
+    <label for="pw">Contraseña</label>
+    <input id="pw" type="password" name="pw" autocomplete="current-password" minlength="12">
+  </form>
+  <script src="app.js"></script>
+</body>
+</html>

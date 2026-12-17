@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Contacto - Bodega Central</title>
+  <script src="https://code.jquery.com/jquery-latest.min.js"></script>
+  <style>body{font-family:Arial;background:linear-gradient(#6a11cb,#2575fc);color:white}</style>
+</head>
+<body>
+  <h2>Escríbenos</h2>
+  <form id="f" action="http://bodegacentral.mx/contacto.php" method="post">
+    Nombre <input id="nombre" name="nombre"><br>
+    Correo <input id="correo" name="correo"><br>
+    Mensaje <textarea id="msg" name="msg"></textarea><br>
+    Adjunto <input type="file" name="archivo"><br>
+    <button onclick="enviar(); return false;">Enviar</button>
+  </form>
+  <div id="resultado"></div>
+  <script>
+    function enviar() {
+      var n = $('#nombre').val();
+      $('#resultado').html('<b>Gracias ' + n + '!</b> Te contestaremos pronto.');
+      setTimeout("$('#f').submit()", 1500);
+    }
+  </script>
+</body>
+</html>
