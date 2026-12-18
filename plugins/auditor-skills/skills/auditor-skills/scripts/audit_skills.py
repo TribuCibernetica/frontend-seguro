@@ -294,21 +294,21 @@ REGLAS: List[Regla] = [
 # Control NIST SP 800-53 Rev. 5 y práctica SSDF (SP 800-218) por categoría.
 # Detalle y fuentes en references/checklist.md.
 NIST_POR_CATEGORIA = {
-    "ejecucion": "SI-10 Validación de entradas; SSDF PW.7",
-    "ofuscacion": "SI-7 Integridad del software; SSDF PW.4",
-    "red": "SC-7 Frontera de red; AC-4 Flujo de información; SSDF PW.4",
+    "ejecucion": "SI-10 Validación de entradas; SSDF PW.5, PW.7",
+    "ofuscacion": "SI-7 Integridad del software; SSDF PW.7",
+    "red": "SC-7 Frontera de red; AC-4 Flujo de información; SSDF PW.1",
     "secreto": "AC-6 Mínimo privilegio; SI-4 Monitoreo; SSDF PS.1",
     "credencial": "IA-5 Gestión de autenticadores (SP 800-63B); SSDF PS.1",
     "credencial_leve": "IA-5 Gestión de autenticadores; SSDF PS.1",
-    "persistencia": "CM-3 Control de cambios; CM-5 Restricciones de acceso al cambio; SI-7",
-    "encubrimiento": "AU-9 Protección de la información de auditoría; AU-6 Revisión de auditoría",
-    "destructivo": "CM-5 Restricciones de cambio; AC-6 Mínimo privilegio",
-    "privilegio": "AC-6 Mínimo privilegio; AC-3 Control de acceso",
-    "inyeccion": "SI-10 Validación de entradas; AI RMF MEASURE 2.7 (seguridad evaluada)",
-    "cadena_suministro": "SR-3 Controles de cadena de suministro; SR-4 Procedencia; SSDF PS.3, PW.4",
-    "estructura": "CM-7 Funcionalidad mínima; SSDF PO.3",
-    "metadatos": "CM-8 Inventario de componentes; SSDF PO.3",
-    "cambio": "SI-7 Integridad del software; CM-3 Control de cambios; SSDF RV.1",
+    "persistencia": "CM-3 Control de cambios; CM-5 Restricciones de acceso al cambio; SSDF PO.5",
+    "encubrimiento": "AU-9 Protección de la información de auditoría; AU-6 Revisión de auditoría; SSDF RV.1",
+    "destructivo": "CM-5 Restricciones de cambio; AC-6 Mínimo privilegio; SSDF PW.1",
+    "privilegio": "AC-6 Mínimo privilegio; AC-3 Control de acceso; SSDF PO.1",
+    "inyeccion": "SI-10 Validación de entradas; AI RMF MEASURE 2.7 (seguridad evaluada); SSDF PW.5, PW.7",
+    "cadena_suministro": "SR-3 Controles de cadena de suministro; SR-4 Procedencia; SSDF PW.4",
+    "estructura": "CM-7 Funcionalidad mínima; SSDF PS.1",
+    "metadatos": "CM-8 Inventario de componentes; SSDF PS.2",
+    "cambio": "SI-7 Integridad del software; CM-3 Control de cambios; SSDF PS.2",
     "correlacion": "SI-4 Monitoreo del sistema; IR-4 Manejo de incidentes; SSDF RV.1",
 }
 
