@@ -1,0 +1,24 @@
+{
+  "name": "auditor-skills",
+  "description": "Audita skills de Claude en busca de backdoors, exfiltración, persistencia e inyección de prompt, con mapeo a OWASP Top 10:2025 y NIST SP 800-53 / SSDF 800-218",
+  "version": "1.0.0",
+  "author": {
+    "name": "Tribu Cibernética"
+  },
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "audit",
+    "skills",
+    "backdoor",
+    "exfiltration",
+    "owasp",
+    "nist",
+    "ssdf",
+    "prompt-injection",
+    "supply-chain",
+    "seguridad"
+  ],
+  "homepage": "https://github.com/TribuCibernetica/frontend-seguro",
+  "repository": "https://github.com/TribuCibernetica/frontend-seguro"
+}

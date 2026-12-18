@@ -7,6 +7,11 @@
       "name": "frontend-seguro",
       "source": "./plugins/frontend-seguro",
       "description": "Crea, audita y endurece interfaces web con diseño distintivo y seguridad OWASP Top 10:2025"
+    },
+    {
+      "name": "auditor-skills",
+      "source": "./plugins/auditor-skills",
+      "description": "Audita skills de Claude en busca de backdoors, exfiltración e inyección de prompt, con mapeo a OWASP Top 10:2025 y NIST"
     }
   ]
 }
