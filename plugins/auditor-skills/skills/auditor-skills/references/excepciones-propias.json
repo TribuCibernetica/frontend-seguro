@@ -29,6 +29,7 @@
     {"regla": "COR-002", "skill": "auditor-skills", "motivo": "Correlación disparada por texto de reglas.", "aprobado_por": "revisión manual del equipo de seguridad", "vence": "2027-06-18"},
     {"regla": "COR-003", "skill": "auditor-skills", "motivo": "Correlación disparada por texto de reglas.", "aprobado_por": "revisión manual del equipo de seguridad", "vence": "2027-06-18"},
     {"regla": "COR-004", "skill": "auditor-skills", "motivo": "Correlación disparada por texto de reglas de inyección.", "aprobado_por": "revisión manual del equipo de seguridad", "vence": "2027-06-18"},
-    {"regla": "COR-005", "skill": "auditor-skills", "motivo": "Correlación disparada por texto de reglas de encubrimiento.", "aprobado_por": "revisión manual del equipo de seguridad", "vence": "2027-06-18"}
+    {"regla": "COR-005", "skill": "auditor-skills", "motivo": "Correlación disparada por texto de reglas de encubrimiento.", "aprobado_por": "revisión manual del equipo de seguridad", "vence": "2027-06-18"},
+    {"regla": "AST-003", "skill": "auditor-skills", "archivo": "scripts/audit_skills.py", "motivo": "Importa urllib.request solo para --notify, que es opt-in y exige HTTPS; el escáner no envía nada por defecto.", "aprobado_por": "revisión manual del equipo de seguridad", "vence": "2027-06-18"}
   ]
 }

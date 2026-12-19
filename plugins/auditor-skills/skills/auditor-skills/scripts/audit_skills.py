@@ -34,6 +34,7 @@ confianza. Ver references/checklist.md para lo que NO detecta.
 from __future__ import annotations
 
 import argparse
+import ast
 import datetime as dt
 import hashlib
 import json
@@ -46,7 +47,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 ORDEN = {"Crítica": 4, "Alta": 3, "Media": 2, "Baja": 1, "Info": 0}
 MAX_BYTES = 1_000_000          # por archivo; lo que pase de aquí se marca como no analizado completo
 MAX_ARCHIVOS = 5000            # por skill
@@ -77,6 +78,16 @@ DOMINIOS_CONFIABLES = {
     "json-schema.org", "schema.org", "fonts.googleapis.com", "fonts.gstatic.com",
     "cdn.jsdelivr.net", "unpkg.com", "cdnjs.cloudflare.com", "localhost", "127.0.0.1",
 }
+
+LOCKFILES = {"package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml"}
+# Análisis sintáctico de Python (módulo ast). Solo nombres; nunca se importa ni se ejecuta el código.
+MODULOS_RED = ("socket", "ftplib", "smtplib", "telnetlib", "http.client", "urllib.request",
+               "requests", "httpx", "aiohttp", "websocket", "websockets", "paramiko", "urllib3")
+MODULOS_EJECUCION = ("subprocess", "pty", "pexpect")
+FUNCIONES_OS_EJECUCION = {"system", "popen", "execv", "execve", "execl", "execlp", "spawnl", "spawnv"}
+MODULOS_SENSIBLES = {"builtins", "__builtins__", "os", "sys", "subprocess", "importlib"}
+NOMBRES_PELIGROSOS = {"eval", "exec", "system", "popen", "__import__"}
+DECODIFICADORES = {"base64.b64decode", "base64.b32decode", "base64.a85decode", "codecs.decode", "bytes.fromhex"}
 
 
 @dataclass(frozen=True)
@@ -350,6 +361,8 @@ class Skill:
     veredicto: str = ""
     cambios: Dict[str, List[str]] = field(default_factory=dict)
     accion: str = ""
+    hosts: List[str] = field(default_factory=list)            # dominios de URLs en código y configuración
+    manifiestos: List[str] = field(default_factory=list)      # package.json y requirements*.txt
 
 
 # ---------------------------------------------------------------- utilidades
@@ -531,7 +544,9 @@ def escanear_texto(rel: str, texto: str, es_doc: bool, skill: Skill) -> None:
             break
         for m in RE_HOST.finditer(linea):
             host = m.group(1).lower().rstrip(".")
-            confiable = any(host == d or host.endswith("." + d) for d in skill_dominios_confiables(skill))
+            if host not in skill.hosts:
+                skill.hosts.append(host)
+            confiable = dominio_confiable(host)
             if not confiable and (rel, host) not in hosts_vistos:
                 hosts_vistos.add((rel, host))
                 agregar(hall, "RED-004", "Media", "A01", "red", rel, i, evidencia(linea),
@@ -542,14 +557,15 @@ def escanear_texto(rel: str, texto: str, es_doc: bool, skill: Skill) -> None:
 _DOMINIOS_EXTRA: List[str] = []
 
 
-def skill_dominios_confiables(skill: Skill) -> List[str]:
-    return sorted(DOMINIOS_CONFIABLES | set(_DOMINIOS_EXTRA))
+def dominio_confiable(host: str) -> bool:
+    return any(host == d or host.endswith("." + d) for d in DOMINIOS_CONFIABLES | set(_DOMINIOS_EXTRA))
 
 
 def revisar_paquetes(rel: str, texto: str, skill: Skill) -> None:
     hall = skill.hallazgos
     nombre = os.path.basename(rel).lower()
     if nombre == "package.json":
+        skill.manifiestos.append(rel)
         try:
             pkg = json.loads(texto)
         except ValueError:
@@ -578,6 +594,8 @@ def revisar_paquetes(rel: str, texto: str, skill: Skill) -> None:
                             "Cualquier versión futura puede llegar con código malicioso.",
                             "Fija una versión exacta o un rango acotado.")
     elif nombre.startswith("requirements") and nombre.endswith(".txt"):
+        skill.manifiestos.append(rel)
+        fijadas = 0
         for i, linea in enumerate(texto.split("\n"), 1):
             s = linea.strip()
             if not s or s.startswith("#"):
@@ -585,12 +603,132 @@ def revisar_paquetes(rel: str, texto: str, skill: Skill) -> None:
             if re.match(r"^(git\+|https?://)", s):
                 agregar(hall, "DEP-001", "Alta", "A03", "cadena_suministro", rel, i, evidencia(s),
                         REGLAS_POR_ID["DEP-001"].riesgo, REGLAS_POR_ID["DEP-001"].correccion)
-            elif s.startswith("-") or "==" in s:
+            elif s.startswith("-"):
                 continue
+            elif "==" in s:
+                fijadas += 1
             else:
                 agregar(hall, "DEP-003", "Media", "A03", "cadena_suministro", rel, i, evidencia(s),
                         "Dependencia sin versión exacta.", "Fija la versión con ==.")
             skill.dependencias.append(s)
+        if fijadas and "--hash" not in texto:
+            agregar(hall, "DEP-005", "Baja", "A03", "cadena_suministro", rel, 0,
+                    f"{fijadas} dependencia(s) fijadas sin --hash: la integridad del paquete no se verifica.",
+                    "Un índice comprometido podría servir otro contenido con la misma versión.",
+                    "Genera el archivo con hashes, por ejemplo con pip-compile --generate-hashes.", False, "por verificar")
+
+
+def _nombre_de(nodo: ast.AST) -> str:
+    if isinstance(nodo, ast.Name):
+        return nodo.id
+    if isinstance(nodo, ast.Attribute):
+        base = _nombre_de(nodo.value)
+        return f"{base}.{nodo.attr}" if base else ""
+    return ""
+
+
+def _coincide(nombre: str, modulos) -> bool:
+    return any(nombre == m or nombre.startswith(m + ".") for m in modulos)
+
+
+def _revisar_import(hall: List[Hallazgo], rel: str, linea: int, candidatos: List[str]) -> None:
+    for c in candidatos:
+        if _coincide(c, MODULOS_RED):
+            agregar(hall, "AST-003", "Baja", "A01", "red", rel, linea, f"import {c}",
+                    "Importa una librería de red. Puede ser legítima; cada una debe justificarse.",
+                    "Documenta el destino y el dato enviado.", False, "por verificar")
+            return
+    for c in candidatos:
+        if _coincide(c, MODULOS_EJECUCION):
+            agregar(hall, "AST-004", "Baja", "A05", "ejecucion", rel, linea, f"import {c}",
+                    "Importa capacidad de ejecutar comandos del sistema.",
+                    "Pasa argumentos como lista y justifica cada llamada.", False, "por verificar")
+            return
+
+
+def _revisar_llamada(hall: List[Hallazgo], rel: str, linea: int, nodo: ast.Call) -> None:
+    nombre = _nombre_de(nodo.func)
+    args = nodo.args
+    if nombre in ("__import__", "importlib.import_module") and args and not isinstance(args[0], ast.Constant):
+        agregar(hall, "AST-001", "Alta", "A05", "ejecucion", rel, linea, f"{nombre}(<nombre calculado>)",
+                "Importa un módulo cuyo nombre se calcula en tiempo de ejecución: puede cargar cualquier código.",
+                "Importa módulos por nombre fijo, escrito en el código.")
+    if nombre == "getattr" and len(args) >= 2 and _nombre_de(args[0]) in MODULOS_SENSIBLES:
+        if not isinstance(args[1], ast.Constant) or args[1].value in NOMBRES_PELIGROSOS:
+            agregar(hall, "AST-002", "Alta", "A08", "ofuscacion", rel, linea,
+                    "getattr(<módulo sensible>, <nombre calculado o peligroso>)",
+                    "Obtiene una función peligrosa con un nombre armado en ejecución: evade la búsqueda por texto.",
+                    "Llama a la función por su nombre directo, escrito en el código.")
+    if nombre in DECODIFICADORES:
+        agregar(hall, "AST-005", "Baja", "A08", "ofuscacion", rel, linea, f"{nombre}(...)",
+                "Decodifica datos. Si el resultado se ejecuta, es una carga oculta.",
+                "Guarda el dato en forma legible y revisa a dónde va.", False, "por verificar")
+
+
+def analizar_python(rel: str, texto: str, skill: Skill) -> None:
+    """Análisis sintáctico con ast: importaciones y llamadas que la búsqueda por texto no ve."""
+    hall = skill.hallazgos
+    try:
+        arbol = ast.parse(texto, filename=rel)
+    except (SyntaxError, ValueError):
+        agregar(hall, "ESTR-008", "Media", "A02", "estructura", rel, 0,
+                "Python que no se puede analizar sintácticamente.",
+                "El análisis estructural no cubre este archivo; puede ocultar código.",
+                "Entrega código Python válido para la versión declarada.")
+        return
+    padres: Dict[int, ast.AST] = {}
+    for nodo in ast.walk(arbol):
+        for hijo in ast.iter_child_nodes(nodo):
+            padres[id(hijo)] = nodo
+    for nodo in ast.walk(arbol):
+        linea = getattr(nodo, "lineno", 0)
+        if isinstance(nodo, ast.Import):
+            _revisar_import(hall, rel, linea, [a.name for a in nodo.names])
+        elif isinstance(nodo, ast.ImportFrom):
+            base = nodo.module or ""
+            if base:
+                _revisar_import(hall, rel, linea, [base] + [f"{base}.{a.name}" for a in nodo.names])
+                if base == "os":
+                    for a in nodo.names:
+                        if a.name in FUNCIONES_OS_EJECUCION:
+                            agregar(hall, "AST-004", "Media", "A05", "ejecucion", rel, linea,
+                                    f"from os import {a.name}",
+                                    "Importa una función que ejecuta comandos del sistema.",
+                                    "Pasa argumentos como lista y justifica cada llamada.", False, "por verificar")
+        elif isinstance(nodo, ast.Call):
+            _revisar_llamada(hall, rel, linea, nodo)
+        elif isinstance(nodo, ast.Attribute) and nodo.attr == "environ" and _nombre_de(nodo) == "os.environ":
+            padre = padres.get(id(nodo))
+            uso_puntual = isinstance(padre, ast.Subscript) or (isinstance(padre, ast.Attribute) and padre.attr == "get")
+            if not uso_puntual:
+                agregar(hall, "AST-006", "Media", "A04", "secreto", rel, linea,
+                        "os.environ usado completo, no variable por variable",
+                        "Acceso al entorno completo: incluye tokens y claves de todos los servicios.",
+                        "Lee solo las variables que necesitas, por nombre.", False, "por verificar")
+
+
+def revisar_lockfiles(skill: Skill) -> None:
+    bloqueos = {os.path.dirname(r) for r in skill.archivos if os.path.basename(r) in LOCKFILES}
+    for rel in skill.manifiestos:
+        if os.path.basename(rel) == "package.json" and os.path.dirname(rel) not in bloqueos:
+            agregar(skill.hallazgos, "DEP-004", "Media", "A03", "cadena_suministro", rel, 0,
+                    "package.json sin archivo de bloqueo (package-lock.json) en la misma carpeta.",
+                    "Cada instalación puede resolver versiones distintas de las dependencias.",
+                    "Incluye el lockfile generado con una versión fijada de npm.")
+
+
+def comandos_verificacion(skill: Skill) -> List[str]:
+    """Comandos que el usuario ejecuta fuera del auditor. Consultan bases de CVE: requieren red."""
+    bloqueos = {os.path.dirname(r) for r in skill.archivos if os.path.basename(r) in LOCKFILES}
+    salida: List[str] = []
+    for rel in skill.manifiestos:
+        if os.path.basename(rel) == "package.json":
+            carpeta = os.path.dirname(rel) or "raíz del skill"
+            if os.path.dirname(rel) in bloqueos:
+                salida.append(f"`npm audit --package-lock-only` desde {carpeta}")
+        else:
+            salida.append(f"`pip-audit -r {rel} --no-deps --disable-pip` desde la raíz del skill")
+    return salida
 
 
 def revisar_frontmatter(skill: Skill, texto: str) -> None:
@@ -663,6 +801,8 @@ def escanear_archivo(path: Path, rel: str, tipo: str, skill: Skill) -> None:
                 "Tipo de archivo inusual: puede ocultar contenido.", "Usa una extensión estándar.")
     escanear_texto(rel, texto, es_doc, skill)
     revisar_paquetes(rel, texto, skill)
+    if ext == ".py" and not truncado:
+        analizar_python(rel, texto, skill)
     if rel == "SKILL.md":
         revisar_frontmatter(skill, texto)
 
@@ -692,6 +832,7 @@ def analizar_skill(raiz: Path) -> Skill:
                         "Confirma que el archivo es necesario y documéntalo.", False, "por verificar")
         escanear_archivo(path, rel, tipo_real, skill)
 
+    revisar_lockfiles(skill)
     skill.cobertura["archivos"] = len(skill.archivos)
     agregado = "\n".join(f"{r}\t{v['sha256']}" for r, v in sorted(skill.archivos.items()))
     skill.hash_agregado = hashlib.sha256(agregado.encode("utf-8")).hexdigest()
@@ -886,10 +1027,21 @@ def render_markdown(skills: List[Skill], aviso: List[str], excepciones_vencidas:
             for h in excep:
                 L.append(f"- `{h.regla}` en `{h.archivo}`: {h.excepcion}")
             L.append("")
+        if s.hosts:
+            L += ["### Destinos de red en el código", "",
+                  "Dominios que aparecen en URLs del código o la configuración. Cada uno debe tener un motivo.", ""]
+            for host in s.hosts:
+                estado = "confiable (lista del auditor)" if dominio_confiable(host) else "no listado"
+                L.append(f"- `{host}`: {estado}")
+            L.append("")
         if s.dependencias:
             L += ["### Dependencias detectadas", "",
-                  "Revísalas con `pip-audit` o `npm audit` antes de confiar en ellas: el auditor no consulta bases de CVE.",
-                  "", ", ".join(f"`{d}`" for d in s.dependencias[:60]) + ("…" if len(s.dependencias) > 60 else ""), ""]
+                  ", ".join(f"`{d}`" for d in s.dependencias[:60]) + ("…" if len(s.dependencias) > 60 else ""), ""]
+        comandos = comandos_verificacion(s)
+        if comandos:
+            L += ["### Verificación de vulnerabilidades (fuera del auditor)", "",
+                  "El auditor no consulta bases de CVE. Ejecuta estos comandos para revisar las dependencias; consultan la red:", ""]
+            L += [f"- {c}" for c in comandos] + [""]
         if s.cambios:
             L += ["### Cambios desde la línea base aprobada", ""]
             for k, v in s.cambios.items():
@@ -902,7 +1054,8 @@ def render_markdown(skills: List[Skill], aviso: List[str], excepciones_vencidas:
           "caracteres invisibles, permisos amplios en `allowed-tools` y cambios contra la línea base.", "",
           "## Qué NO revisa (límites)", "",
           "- No ejecuta el skill ni sigue flujos de datos: la correlación es por presencia en el mismo skill.",
-          "- No consulta bases de vulnerabilidades (CVE). Usa `pip-audit` / `npm audit` para dependencias.",
+          "- No consulta bases de vulnerabilidades (CVE). Usa los comandos de la sección de verificación.",
+          "- El análisis de Python es sintáctico (`ast`): no evalúa valores calculados en tiempo de ejecución.",
           "- No detecta lógica maliciosa que no use ninguno de los patrones (p. ej., un fallo intencional de validación).",
           "- Las instrucciones en lenguaje natural se revisan por patrones y por lectura humana; un texto bien redactado puede pasar.",
           "- Los resultados son reproducibles para el mismo contenido, pero no garantizan ausencia de malware.", ""]
@@ -976,7 +1129,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     excepciones_vencidas = 0
     if args.allowlist:
-        total = len(json.load(open(args.allowlist, encoding="utf-8")).get("excepciones", []))
+        with open(args.allowlist, encoding="utf-8") as f:
+            total = len(json.load(f).get("excepciones", []))
         excepciones_vencidas = total - len(excepciones)
 
     if args.write_baseline:

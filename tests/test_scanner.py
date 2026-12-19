@@ -62,6 +62,8 @@ class TestCabeceras(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         sys.path.insert(0, os.path.join(AQUI, "..", "plugins", "frontend-seguro", "skills", "frontend-seguro", "scripts"))
+        # No escribir __pycache__ dentro del skill: el auditor lo marca como binario (ESTR-001, Alta).
+        sys.dont_write_bytecode = True
         import check_headers
         cls.ev = staticmethod(check_headers.evaluar)
 

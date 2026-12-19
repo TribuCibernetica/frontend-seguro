@@ -1,7 +1,7 @@
 {
   "name": "auditor-skills",
   "description": "Audita skills de Claude en busca de backdoors, exfiltración, persistencia e inyección de prompt, con mapeo a OWASP Top 10:2025 y NIST SP 800-53 / SSDF 800-218",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": {
     "name": "Tribu Cibernética"
   },

@@ -20,6 +20,8 @@ jobs:
           python-version: "3.12"
       - name: Pruebas del escáner y de cabeceras
         run: python -m unittest discover -s tests -v
+      - name: El auditor de skills revisa los skills del repo (falla con Alta o peor)
+        run: python plugins/auditor-skills/skills/auditor-skills/scripts/audit_skills.py plugins --fail-on Alta --allowlist plugins/auditor-skills/skills/auditor-skills/references/excepciones-propias.json
       - name: La plantilla base pasa su propio escáner
         run: python plugins/frontend-seguro/skills/frontend-seguro/scripts/scan_frontend.py plugins/frontend-seguro/skills/frontend-seguro/assets --fail-on Baja
       - name: Validar estructura de la skill (Agent Skills spec)

@@ -14,7 +14,7 @@ license: MIT
 compatibility: Python 3.8+ (solo stdlib). No requiere red.
 allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/scripts/audit_skills.py" *) Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/audit_skills.py" *) Read
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   author: Tribu Cibernética
   standards: OWASP Top 10:2025, NIST SP 800-53 Rev. 5, NIST SP 800-218 (SSDF), NIST SP 800-63B, OWASP LLM Top 10
 ---
@@ -105,6 +105,9 @@ Son reversibles o no según el caso, así que **pregunta antes**:
   Gmail con su confirmación, no por este script.
 - **Línea base** (`--write-baseline`): solo guarda skills aprobados. Pregunta antes
   de aprobar nada en nombre del usuario.
+- **Verificación de vulnerabilidades** (`pip-audit`, `npm audit`, que el informe
+  sugiere): consultan bases de CVE por red y no forman parte del escáner. Pregunta
+  antes de correrlos y di qué archivo de dependencias se enviará a la consulta.
 
 ## Qué decir sobre "bloquear"
 
