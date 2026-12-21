@@ -499,6 +499,19 @@ class TestSeguridadDelAuditor(unittest.TestCase):
         fuente = AUDITOR.read_text(encoding="utf-8")
         self.assertIn('startswith("https://")', fuente)
 
+    def test_fase_cloudflare_es_opcional_y_fijada(self):
+        """La fase de revisión profunda es documental: el auditor no la invoca,
+        y la guía la fija a un commit, sin ejecución en CI ni cambio de veredicto."""
+        fuente = AUDITOR.read_text(encoding="utf-8")
+        self.assertNotIn("security-audit-skill", fuente)  # cdnjs.cloudflare.com sí puede estar en la lista de dominios
+        self.assertNotRegex(fuente, r"npx|node\s")
+        skill = AUDITOR.parent.parent / "SKILL.md"
+        texto = skill.read_text(encoding="utf-8")
+        self.assertIn("ff8913ca900023b4b50b7d0db54fb9c321d7d29f", texto)
+        self.assertIn("No cambia el veredicto ni el código de salida", texto)
+        self.assertIn("No se usa en CI", texto)
+        self.assertIn("Solo después del paso 4", texto)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -61,6 +61,7 @@ Cuando una respuesta indique riesgo, cita el archivo y la línea. No la juzgues 
 - Malware que se descarga en tiempo de ejecución desde un servicio que no aparece en el código.
 - Ataques que dependen del modelo (por ejemplo, instrucciones que solo funcionan con un contexto concreto).
 - Texto en lenguaje natural bien redactado sin palabras clave: la lectura humana es el único control.
+- Fallos de lógica en el código (autorización rota, flujos de datos reales). Para eso, el paso 7 del SKILL.md permite la fase opcional con el skill security-audit de Cloudflare, instalado aparte y fijado por commit. Su salida no cambia el veredicto de este escáner.
 
 ## 4. Falsos positivos frecuentes
 
